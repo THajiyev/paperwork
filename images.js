@@ -1,6 +1,6 @@
 "use strict";
 
-// Images to PDF tool: turns photos and pictures into one PDF, one image per page
+// Images to PDF (one direction of the Convert tab): turns photos and pictures into one PDF, one image per page
 (() => {
 
 // Page sizes in points, portrait
@@ -170,7 +170,8 @@ $("#image-opts").addEventListener("click", (e) => {
   render();
 });
 
-registerTool("images", { zone: drop, input: $("#ifile"), handle });
+wireInput(drop, $("#ifile"), handle);
+convertModes.images = { zone: drop, handle };
 btn.addEventListener("click", build);
 render();
 

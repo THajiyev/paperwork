@@ -28,17 +28,35 @@ const loadPdfLib = () => pdfLibReady ||= new Promise((resolve, reject) => {
   document.head.append(s);
 });
 
+// pdf.js (for reading and drawing PDFs), also loaded on first use. A dynamic import keeps
+// these files classic scripts, so the page still works when opened straight from disk (file://)
+const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
+let pdfJsReady = null;
+const loadPdfJs = () => pdfJsReady ||= import(`${PDFJS_URL}/pdf.min.mjs`).then((lib) => {
+  lib.GlobalWorkerOptions.workerSrc = `${PDFJS_URL}/pdf.worker.min.mjs`;
+  return lib;
+}, () => { pdfJsReady = null; throw LoadError(); });
+
 /* ---------- Tools and tabs ---------- */
 
 // name -> { zone, handle }; the first tab in the nav is the default tool
 const tools = {};
 let activeTool = null;
 
+// `zone` is the drop zone element, or a function returning the one to highlight right now
 function registerTool(name, { zone, input, handle }) {
   tools[name] = { zone, handle };
+  if (input) wireInput(zone, input, handle);
+}
+
+// Clicking the drop zone opens the file picker; picked files go to `handle`
+function wireInput(zone, input, handle) {
   zone.addEventListener("click", () => input.click());
   input.addEventListener("change", () => { handle(input.files); input.value = ""; });
 }
+
+// The two directions of the Convert tab register here: name -> { zone, handle }
+const convertModes = {};
 
 function showTool() {
   const name = location.hash.slice(1);
@@ -53,7 +71,7 @@ window.addEventListener("DOMContentLoaded", showTool);
 // Accept file drops anywhere on the page; ignore drags that aren't files (like reordering a list)
 const isFileDrag = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 let dragDepth = 0;
-const zone = () => tools[activeTool].zone;
+const zone = () => { const z = tools[activeTool].zone; return typeof z === "function" ? z() : z; };
 window.addEventListener("dragenter", (e) => { if (!isFileDrag(e)) return; e.preventDefault(); dragDepth++; zone().classList.add("over"); });
 window.addEventListener("dragleave", (e) => { if (!isFileDrag(e)) return; if (--dragDepth <= 0) { dragDepth = 0; zone().classList.remove("over"); } });
 window.addEventListener("dragover", (e) => { if (isFileDrag(e)) e.preventDefault(); });
@@ -167,15 +185,15 @@ function fileList(el, { items, meta, thumb, busy = () => false, onChange, onRemo
 
 /* ---------- Output card ---------- */
 
-// File name field, action button and status line for tools that produce a PDF.
+// File name field, action button and status line for tools that produce a file.
 // Typing a new name invalidates the last result; Enter in the name field runs the action.
 function outputCard({ name, button, status, fallback }) {
   let url = null;
 
-  // Windows-safe file name, always ending in .pdf
-  const fileName = () => {
-    const base = name.value.trim().replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").trim();
-    return (base || fallback) + ".pdf";
+  // Windows-safe file name without its extension
+  const baseName = () => {
+    const base = name.value.trim().replace(/\.(pdf|zip|png|jpe?g)$/i, "").replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").trim();
+    return base || fallback;
   };
   const set = (html, kind = "") => {
     status.className = `status ${kind}`;
@@ -186,12 +204,13 @@ function outputCard({ name, button, status, fallback }) {
     url = null;
     set("");
   };
-  // Show the result and start the download
-  const done = (bytes, pages) => {
+  // Show the result and start the download. `data` is bytes or a Blob; `count` items of `unit`.
+  const done = (data, count, { ext = "pdf", type = "application/pdf", unit = "page" } = {}) => {
     clear();
-    const file = fileName();
-    url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    set(`<span>Done: <strong>${escapeHtml(file)}</strong> · ${plural(pages, "page")} · ${fmtBytes(bytes.byteLength)}</span>
+    const file = `${baseName()}.${ext}`;
+    const blob = data instanceof Blob ? data : new Blob([data], { type });
+    url = URL.createObjectURL(blob);
+    set(`<span>Done: <strong>${escapeHtml(file)}</strong> · ${plural(count, unit)} · ${fmtBytes(blob.size)}</span>
       <a class="link-btn" href="${url}" download="${escapeHtml(file)}">Download again</a>`, "done");
     const a = Object.assign(document.createElement("a"), { href: url, download: file });
     document.body.append(a);
@@ -202,5 +221,5 @@ function outputCard({ name, button, status, fallback }) {
   name.addEventListener("input", clear);
   name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !button.disabled) button.click(); });
 
-  return { set, clear, done, hasResult: () => url !== null };
+  return { set, clear, done, baseName, hasResult: () => url !== null };
 }

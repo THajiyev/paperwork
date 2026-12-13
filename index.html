@@ -8,6 +8,8 @@
 <script src="common.js" defer></script>
 <script src="merge.js" defer></script>
 <script src="images.js" defer></script>
+<script src="pdfimages.js" defer></script>
+<script src="convert.js" defer></script>
 <script src="size.js" defer></script>
 </head>
 <body>
@@ -19,7 +21,7 @@
 
   <nav class="tabs seg" role="tablist" aria-label="Tools">
     <a href="#merge" role="tab" data-tab="merge">Merge</a>
-    <a href="#images" role="tab" data-tab="images">Images to PDF</a>
+    <a href="#convert" role="tab" data-tab="convert">Convert</a>
     <a href="#size" role="tab" data-tab="size">Page size</a>
   </nav>
 
@@ -57,63 +59,128 @@
     </div>
   </section>
 
-  <section data-tool="images" role="tabpanel" hidden>
-    <button id="idrop" class="dropzone" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L8 21"/>
-      </svg>
-      <span class="title">Drop images here or click to choose</span>
-      <span class="hint">Turn JPG, PNG and other pictures into one PDF, one image per page.</span>
-    </button>
-    <input type="file" id="ifile" class="file-input" accept="image/*,.heic,.heif" multiple>
-
-    <div id="images-panel" hidden>
-      <div class="list-head">
-        <span id="images-summary"></span>
-        <span class="list-actions">
-          <button type="button" class="link-btn" id="img-sort-name">Sort A–Z</button>
-          <button type="button" class="link-btn" id="img-reverse">Reverse</button>
-          <button type="button" class="link-btn" id="img-clear">Clear</button>
-        </span>
+  <section data-tool="convert" role="tabpanel" hidden>
+    <div class="direction">
+      <div class="seg" role="group" aria-label="Convert direction" id="convert-dir">
+        <button type="button" data-dir="images">Images to PDF</button>
+        <button type="button" data-dir="pdf">PDF to images</button>
       </div>
-      <ol id="images-list" class="merge-list" aria-label="Images, in page order"></ol>
-      <p class="list-tip">Drag images to reorder, or use the arrows.</p>
+    </div>
 
-      <div class="card output">
-        <div class="options" id="image-opts">
-          <div class="opt">
-            <span class="opt-label">Page size</span>
-            <div class="seg" role="group" aria-label="Page size" data-opt="size">
-              <button type="button" data-value="a4">A4</button>
-              <button type="button" data-value="letter">Letter</button>
-              <button type="button" data-value="fit">Fit image</button>
+    <div data-dir-panel="images" hidden>
+      <button id="idrop" class="dropzone" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L8 21"/>
+        </svg>
+        <span class="title">Drop images here or click to choose</span>
+        <span class="hint">Turn JPG, PNG and other pictures into one PDF, one image per page.</span>
+      </button>
+      <input type="file" id="ifile" class="file-input" accept="image/*,.heic,.heif" multiple>
+
+      <div id="images-panel" hidden>
+        <div class="list-head">
+          <span id="images-summary"></span>
+          <span class="list-actions">
+            <button type="button" class="link-btn" id="img-sort-name">Sort A–Z</button>
+            <button type="button" class="link-btn" id="img-reverse">Reverse</button>
+            <button type="button" class="link-btn" id="img-clear">Clear</button>
+          </span>
+        </div>
+        <ol id="images-list" class="merge-list" aria-label="Images, in page order"></ol>
+        <p class="list-tip">Drag images to reorder, or use the arrows.</p>
+
+        <div class="card output">
+          <div class="options" id="image-opts">
+            <div class="opt">
+              <span class="opt-label">Page size</span>
+              <div class="seg" role="group" aria-label="Page size" data-opt="size">
+                <button type="button" data-value="a4">A4</button>
+                <button type="button" data-value="letter">Letter</button>
+                <button type="button" data-value="fit">Fit image</button>
+              </div>
+            </div>
+            <div class="opt">
+              <span class="opt-label">Orientation</span>
+              <div class="seg" role="group" aria-label="Orientation" data-opt="orient">
+                <button type="button" data-value="auto">Auto</button>
+                <button type="button" data-value="portrait">Portrait</button>
+                <button type="button" data-value="landscape">Landscape</button>
+              </div>
+            </div>
+            <div class="opt">
+              <span class="opt-label">Margin</span>
+              <div class="seg" role="group" aria-label="Margin" data-opt="margin">
+                <button type="button" data-value="none">None</button>
+                <button type="button" data-value="small">Small</button>
+                <button type="button" data-value="large">Large</button>
+              </div>
             </div>
           </div>
-          <div class="opt">
-            <span class="opt-label">Orientation</span>
-            <div class="seg" role="group" aria-label="Orientation" data-opt="orient">
-              <button type="button" data-value="auto">Auto</button>
-              <button type="button" data-value="portrait">Portrait</button>
-              <button type="button" data-value="landscape">Landscape</button>
-            </div>
+
+          <label for="img-out-name">File name</label>
+          <div class="name-field">
+            <input type="text" id="img-out-name" value="images" spellcheck="false" autocomplete="off">
+            <span class="ext">.pdf</span>
           </div>
-          <div class="opt">
-            <span class="opt-label">Margin</span>
-            <div class="seg" role="group" aria-label="Margin" data-opt="margin">
-              <button type="button" data-value="none">None</button>
-              <button type="button" data-value="small">Small</button>
-              <button type="button" data-value="large">Large</button>
+          <button type="button" id="images-btn" class="primary">Create PDF</button>
+          <div id="images-status" class="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div data-dir-panel="pdf" hidden>
+      <button id="pdrop" class="dropzone" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v3"/><rect x="13" y="14" width="8" height="7" rx="1"/><path d="m13 19 2-2 2 2 1.5-1.5L21 20"/>
+        </svg>
+        <span class="title">Drop a PDF here or click to choose</span>
+        <span class="hint">Save pages as PNG or JPG pictures, one image per page.</span>
+      </button>
+      <input type="file" id="pfile" class="file-input" accept="application/pdf,.pdf">
+
+      <div id="pdfimg-panel" hidden>
+        <div class="list-head">
+          <span id="pdfimg-summary"></span>
+          <span class="list-actions">
+            <button type="button" class="link-btn" id="pdfimg-all">Select all</button>
+            <button type="button" class="link-btn" id="pdfimg-none">Select none</button>
+            <button type="button" class="link-btn" id="pdfimg-clear">Remove</button>
+          </span>
+        </div>
+        <div id="pdfimg-state" class="card status" hidden></div>
+
+        <div id="pdfimg-body" hidden>
+          <div id="pdfimg-pages" class="page-grid" aria-label="Pages to convert"></div>
+          <p class="list-tip">Click a page to skip or include it.</p>
+
+          <div class="card output">
+            <div class="options" id="pdfimg-opts">
+              <div class="opt">
+                <span class="opt-label">Format</span>
+                <div class="seg" role="group" aria-label="Format" data-opt="format">
+                  <button type="button" data-value="png">PNG</button>
+                  <button type="button" data-value="jpg">JPG</button>
+                </div>
+              </div>
+              <div class="opt">
+                <span class="opt-label">Resolution</span>
+                <div class="seg" role="group" aria-label="Resolution" data-opt="dpi">
+                  <button type="button" data-value="low" title="72 dpi">Low</button>
+                  <button type="button" data-value="medium" title="150 dpi">Medium</button>
+                  <button type="button" data-value="high" title="300 dpi">High</button>
+                </div>
+              </div>
             </div>
+
+            <label for="pdfimg-out-name">File name</label>
+            <div class="name-field">
+              <input type="text" id="pdfimg-out-name" value="pages" spellcheck="false" autocomplete="off">
+              <span class="ext" id="pdfimg-ext">.zip</span>
+            </div>
+            <button type="button" id="pdfimg-btn" class="primary">Convert</button>
+            <div id="pdfimg-status" class="status" aria-live="polite"></div>
           </div>
         </div>
-
-        <label for="img-out-name">File name</label>
-        <div class="name-field">
-          <input type="text" id="img-out-name" value="images" spellcheck="false" autocomplete="off">
-          <span class="ext">.pdf</span>
-        </div>
-        <button type="button" id="images-btn" class="primary">Create PDF</button>
-        <div id="images-status" class="status" aria-live="polite"></div>
       </div>
     </div>
   </section>

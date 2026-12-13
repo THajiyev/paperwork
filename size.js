@@ -3,15 +3,6 @@
 // Page size tool: shows the page dimensions of PDFs
 (() => {
 
-const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
-
-// Loaded with a dynamic import so this file can stay a classic script,
-// which keeps the page working when opened straight from disk (file://)
-const pdfjsReady = import(`${PDFJS_URL}/pdf.min.mjs`).then((lib) => {
-  lib.GlobalWorkerOptions.workerSrc = `${PDFJS_URL}/pdf.worker.min.mjs`;
-  return lib;
-});
-
 // 1 PDF point = 1/72 inch
 const UNITS = {
   mm: { perPt: 25.4 / 72, digits: 1 },
@@ -128,9 +119,7 @@ async function readPdf(file) {
   files.unshift(entry);
   render();
   try {
-    const pdfjsLib = await pdfjsReady.catch(() => {
-      throw LoadError();
-    });
+    const pdfjsLib = await loadPdfJs();
     const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++) {
